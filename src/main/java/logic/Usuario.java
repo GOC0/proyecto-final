@@ -10,14 +10,14 @@ public class Usuario {
     private ObjectId id;
 
     private String usuario;
-    private String contrasenia;
+    private String contrasena;
     private Rol rol;
 
     public Usuario() {}
 
-    public Usuario(String usuario, String contrasenia) {
+    public Usuario(String usuario, String contrasena) {
         this.usuario = usuario;
-        this.contrasenia = contrasenia;
+        this.contrasena = contrasena;
         this.rol = Rol.USER;
     }
 
@@ -29,12 +29,12 @@ public class Usuario {
         this.usuario = usuario;
     }
 
-    public String getContrasenia() {
-        return contrasenia;
+    public String getContrasena() {
+        return contrasena;
     }
 
-    public void setContrasenia(String contrasenia) {
-        this.contrasenia = contrasenia;
+    public void setContrasena(String contrasena) {
+        this.contrasena = contrasena;
     }
 
     public Rol getRol() {

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset='utf-8'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <title>Registrarse</title>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <link rel='stylesheet' type='text/css' href='singup.css'>
+</head>
+<body>
+
+<div class="login">
+    <div class="login-header">
+        <span class="login-tag">Nueva cuenta</span>
+        <h1>Regístrate</h1>
+        <p>Crea tu cuenta gratis</p>
+    </div>
+
+    <div class="login-body">
+        <a class="back-link" th:href="@{/login}">← Regresar a login</a>
+
+        <form action="#" th:action="@{/singup}" method="post">
+            <div class="field">
+                <label>Nuevo usuario</label>
+                <input type="text" name="username" placeholder="Elige un usuario" required>
+            </div>
+            <div class="field">
+                <label>Contraseña</label>
+                <input type="password" name="password" placeholder="Mínimo 8 caracteres" required>
+            </div>
+            <button type="submit" class="btn-main">Crear cuenta</button>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

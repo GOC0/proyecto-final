@@ -1,0 +1,101 @@
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f0f2f5;
+    padding: 20px;
+}
+
+.login {
+    background: #fff;
+    border-radius: 20px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+}
+
+.login-header {
+    background: #0f766e;
+    padding: 28px 24px 36px;
+    color: #fff;
+}
+
+.login-tag {
+    display: inline-block;
+    font-size: 11px;
+    background: #ccfbf1;
+    color: #0f766e;  /* ← fix: era #4338ca */
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+.login-header h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+.login-header p  { font-size: 13px; opacity: 0.8; }
+
+.login-body {
+    padding: 28px 24px 24px;
+    margin-top: -16px;
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+}
+
+.back-link {
+    display: inline-block;
+    color: #0f766e;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    margin-bottom: 20px;
+}
+
+.back-link:hover { text-decoration: underline; }
+
+.field { margin-bottom: 14px; }
+
+.field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.field input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 15px;
+    background: #fafafa;
+    outline: none;
+    transition: border 0.2s, background 0.2s;
+}
+
+.field input:focus {
+    border-color: #0f766e;  /* ← fix: era #4f46e5 */
+    background: #fff;
+}
+
+.btn-main {
+    width: 100%;
+    padding: 13px;
+    background: #0f766e;  /* ← fix: era #4f46e5 */
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.2s;
+}
+
+.btn-main:hover { background: #0d6b63; }  /* ← fix: era #4338ca */

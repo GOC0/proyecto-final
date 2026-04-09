@@ -11,13 +11,13 @@ public class MongoConnection {
     private final Datastore datastore;
 
     private MongoConnection() {
-        String connectionString = "mongodb+srv://cxce0001_db_user:cxce0001_db_user@cluster0.1ekpkae.mongodb.net/?appName=Cluster0";
+        String connectionString = "mongodb+srv://cxce0001_db_user:Kx7KWsXGD2gJ4AMT@cluster0.1ekpkae.mongodb.net/?appName=Cluster0";
 
         MongoClient mongoClient = MongoClients.create(connectionString);
 
         MorphiaConfig config = MorphiaConfig.load()
                 .database("cxce0001_db")
-                .packages(java.util.List.of("model"))
+                .packages(java.util.List.of("logic"))
                 .applyIndexes(true);
 
         this.datastore = Morphia.createDatastore(mongoClient, config);
@@ -34,3 +34,4 @@ public class MongoConnection {
         return datastore;
     }
 }
+
