@@ -11,8 +11,10 @@ public class MongoConnection {
     private final Datastore datastore;
 
     private MongoConnection() {
-        String connectionString = "mongodb+srv://cxce0001_db_user:Kx7KWsXGD2gJ4AMT@cluster0.1ekpkae.mongodb.net/?appName=Cluster0";
-
+        String password= "Kx7KWsXGD2gJ4AMT";
+        String connectionString =
+                "mongodb+srv://cxce0001_db_user:" + password +
+                        "@cluster0.1ekpkae.mongodb.net/cxce0001_db?retryWrites=true&w=majority";
         MongoClient mongoClient = MongoClients.create(connectionString);
 
         MorphiaConfig config = MorphiaConfig.load()

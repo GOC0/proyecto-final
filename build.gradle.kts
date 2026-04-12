@@ -9,12 +9,26 @@ version = "1.0-SNAPSHOT"
 repositories {
     mavenCentral()
 }
-
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
 application{
     mainClass.set("Main")
 
 }
 
+configurations.all {
+    resolutionStrategy {
+        force("org.mongodb:mongodb-driver-sync:5.3.1")
+        force("org.mongodb:mongodb-driver-core:5.3.1")
+        force("org.mongodb:mongodb-driver-legacy:5.3.1")
+        force("org.mongodb:bson:5.3.1")
+        force("org.mongodb:bson-record-codec:5.3.1")
+    }
+}
 
 dependencies {
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
@@ -34,6 +48,8 @@ dependencies {
     implementation("org.thymeleaf:thymeleaf:3.1.2.RELEASE")
     implementation("dev.morphia.morphia:morphia-core:2.5.0")
 
+    implementation("org.mongodb:mongodb-driver-sync:5.3.1")
+
     //Json web token
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
@@ -42,6 +58,10 @@ dependencies {
     
 
 
+}
+
+tasks.withType<JavaExec> {
+    jvmArgs("--add-opens", "java.base/java.lang=ALL-UNNAMED")
 }
 
 tasks.test {

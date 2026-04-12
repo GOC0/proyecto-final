@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset='utf-8'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <title>Encuesta</title>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <link rel='stylesheet' type='text/css' href='formulario.css'>
+</head>
+<body>
+<nav class='navbar'>
+    <div class='navbar-container'>
+        <ul class='navbar-nav'>
+            <li><a th:href="@{/formulario}">Formulario</a></li>
+            <li><a th:href="@{/modificar}">Modificar</a></li>
+            <li><a th:href="@{/cerrarSesion}">Cerrar sesión</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class='container'>
+    <div class='Formulario'>
+        <div class='formulario-container'>
+            <form class='formulario' id="formulario" th:action="@{/formulario}" method='POST'>
+
+                <input type="text"  name="nombre"   placeholder="Nombre"   required />
+                <input type="text"  name="apellido" placeholder="Apellido" required />
+
+                <select name="sector">
+                    <option value="" disabled selected>Seleccione un sector</option>
+                    <option th:each="s : ${sector}" th:value="${s}" th:text="${s}"></option>
+                </select>
+
+                <input type="number" name="telefono" placeholder="Teléfono"
+                       required />
+
+                <input type="hidden" name="latitud"  id="latitud" />
+                <input type="hidden" name="longitud" id="longitud" />
+
+                <input type="hidden" name="fotoNombre"  id="fotoNombre"  value="captura.jpg" />
+                <input type="hidden" name="fotoBase64"  id="fotoBase64" />
+
+                <div class="foto-container">
+                    <video id="video" autoplay playsinline
+                           style="width:100%; max-width:320px; border-radius:8px; display:none;"></video>
+
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <img id="preview" alt="Foto capturada"
+                         style="display:none; max-width:320px; border-radius:8px; margin-top:8px;" />
+
+                    <div class="camera-buttons" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" id="btnAbrir">📷 Abrir cámara</button>
+                        <button type="button" id="btnCapturar" style="display:none;">Capturar foto</button>
+                        <button type="button" id="btnRepetir"  style="display:none;">Repetir</button>
+                    </div>
+
+                    <p id="camera-status" style="font-size:0.85rem; color:gray;"></p>
+                </div>
+
+
+                <p id="geo-status">Obteniendo ubicación...</p>
+
+                <input type="submit" id="btnEnviar" value="Enviar" disabled />
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const video         = document.getElementById('video');
+    const canvas        = document.getElementById('canvas');
+    const preview       = document.getElementById('preview');
+    const btnAbrir      = document.getElementById('btnAbrir');
+    const btnCapturar   = document.getElementById('btnCapturar');
+    const btnRepetir    = document.getElementById('btnRepetir');
+    const cameraStatus  = document.getElementById('camera-status');
+    const geoStatus     = document.getElementById('geo-status');
+    const btnEnviar     = document.getElementById('btnEnviar');
+
+    let stream = null;
+    btnAbrir.addEventListener('click', async () => {
+        try {
+            // Prefer rear camera on phones, fall back to any camera
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false
+            });
+
+            video.srcObject = stream;
+            video.style.display   = 'block';
+            btnAbrir.style.display    = 'none';
+            btnCapturar.style.display = 'inline-block';
+            preview.style.display     = 'none';
+            btnRepetir.style.display  = 'none';
+            cameraStatus.textContent  = 'Cámara activa. Encuadre y capture.';
+
+        } catch (err) {
+            cameraStatus.textContent = 'No se pudo acceder a la cámara: ' + err.message;
+            cameraStatus.style.color = 'red';
+        }
+    });
+
+    btnCapturar.addEventListener('click', () => {
+        // Match canvas size to the video stream dimensions
+        canvas.width  = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        // Draw current video frame onto canvas
+        canvas.getContext('2d').drawImage(video, 0, 0);
+
+        // Convert canvas to Base64 JPEG
+        const base64Full = canvas.toDataURL('image/jpeg', 0.85);
+        const base64Data = base64Full.split(',')[1];
+
+        // Store in hidden fields
+        document.getElementById('fotoBase64').value = base64Data;
+
+        // Show preview, hide video
+        preview.src           = base64Full;
+        preview.style.display = 'block';
+        video.style.display   = 'none';
+
+        // Stop camera stream to turn off the camera light
+        stopStream();
+
+        btnCapturar.style.display = 'none';
+        btnRepetir.style.display  = 'inline-block';
+        cameraStatus.textContent  = 'Foto capturada.';
+        cameraStatus.style.color  = 'green';
+
+        enableSubmitIfReady();
+    });
+
+    // ── 3. Retake photo ─────────────────────────────────────────
+    btnRepetir.addEventListener('click', () => {
+        document.getElementById('fotoBase64').value = '';
+        preview.style.display    = 'none';
+        btnRepetir.style.display = 'none';
+        btnAbrir.style.display   = 'inline-block';
+        cameraStatus.textContent = '';
+        btnEnviar.disabled       = true;
+    });
+
+    // ── 4. Stop camera stream helper ────────────────────────────
+    function stopStream() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+    }
+
+    // Stop camera if user navigates away
+    window.addEventListener('beforeunload', stopStream);
+
+    // ── 5. Geolocation ──────────────────────────────────────────
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                document.getElementById('latitud').value  = position.coords.latitude;
+                document.getElementById('longitud').value = position.coords.longitude;
+                geoStatus.textContent  = 'Ubicación obtenida correctamente.';
+                geoStatus.style.color  = 'green';
+                enableSubmitIfReady();
+            },
+            function () {
+                geoStatus.textContent = 'No se pudo obtener la ubicación.';
+                geoStatus.style.color = 'red';
+            }
+        );
+    } else {
+        geoStatus.textContent = 'Su navegador no soporta geolocalización.';
+        geoStatus.style.color = 'red';
+    }
+
+    function enableSubmitIfReady() {
+        const hasGeo   = document.getElementById('latitud').value   !== '';
+        const hasPhoto = document.getElementById('fotoBase64').value !== '';
+        btnEnviar.disabled = !(hasGeo && hasPhoto);
+    }
+</script>
+
+</body>
+</html>

@@ -3,11 +3,40 @@
 <head>
     <meta charset='utf-8'>
     <meta http-equiv='X-UA-Compatible' content='IE=edge'>
-    <title>Registrarse</title>
+    <title>Dashbord</title>
     <meta name='viewport' content='width=device-width, initial-scale=1'>
     <link rel='stylesheet' type='text/css' href='principal.css'>
 </head>
 <body>
+<nav class='navbar'>
+    <div class='navbar-container'>
+        <ul class='navbar-nav'>
+            <li><a th:href="@{/formulario}">Formulario</a></li>
+            <li><a th:href="@{/modificar}">Modificar</a></li>
+            <li><a th:href="@{/cerrarSession}">cerrar session</a></li>
+        </ul>
+    </div>
+</nav>
+<h1> hola <span th:text="${user}"></span></h1>
 
+<div class='formulario-container'>
+    <div>
+        <table class='formulario'>
+            <tr>
+                <td>nombre</td>
+                <td>sector</td>
+                <td>status</td>
+                <td>action</td>
+            </tr>
+            <tr th:each="formulario : ${formulario}">
+            <td th:text="${formulario.nombre}"></td>
+            <td th:text="${formulario.sector}"></td>
+            <td th:text="${formulario.status}"></td>
+                <td> <button> </button></td>
+            </tr>
+
+        </table>
+    </div>
+</div>
 </body>
 </html>

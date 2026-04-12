@@ -1,16 +1,19 @@
 package logic;
 
+import dev.morphia.annotations.Embedded;
 import dev.morphia.annotations.Entity;
 
-@Entity("Foto")
+@Entity
 public class Foto {
 
     private String name;
-    private String fotoBas64;
+    private String fotoBase64;
 
-    public Foto(String name, String fotoBas64) {
+    public Foto() {}
+
+    public Foto(String name, String fotoBase64) {
         this.name = name;
-        this.fotoBas64 = fotoBas64;
+        this.fotoBase64 = fotoBase64;
     }
 
     public String getName() {
@@ -22,10 +25,10 @@ public class Foto {
     }
 
     public String getFotoBas64() {
-        return fotoBas64;
+        return fotoBase64;
     }
 
     public void setFotoBas64(String fotoBas64) {
-        this.fotoBas64 = fotoBas64;
+        this.fotoBase64 = fotoBas64;
     }
 }
