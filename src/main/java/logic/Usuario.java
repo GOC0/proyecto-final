@@ -20,6 +20,11 @@ public class Usuario {
         this.contrasena = contrasena;
         this.rol = Rol.USER;
     }
+    public Usuario(String usuario, String contrasena, Rol rol) {
+        this.usuario = usuario;
+        this.contrasena = contrasena;
+        this.rol = rol;
+    }
 
     public String getUsuario() {
         return usuario;

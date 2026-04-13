@@ -44,4 +44,20 @@ public class JwtUtil {
             return false;
         }
     }
+    public String getRol(String token) {
+        try {
+            Claims claims = validateToken(token);
+            return claims.get("role", String.class);
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    public String getUsuario(String token) {
+        try {
+            return validateToken(token).getSubject();
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
 }

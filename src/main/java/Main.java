@@ -1,13 +1,13 @@
 import database.MongoConnection;
+import database.WebSocketSync;
 import dev.morphia.Datastore;
 import dev.morphia.query.filters.Filters;
 import io.javalin.Javalin;
+import io.javalin.http.Context;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.rendering.template.JavalinThymeleaf;
-import logic.Formulario;
-import logic.Foto;
-import logic.JwtUtil;
-import logic.Usuario;
+import logic.*;
+import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
 import java.util.Base64;
@@ -32,7 +32,7 @@ public class Main {
                .first();
 
            if (encontrado == null) {
-               Usuario usuario = new Usuario("admin", "1234");
+               Usuario usuario = new Usuario("admin", "1234", Rol.ADMIN);
                datastore.save(usuario);
                System.out.println("Usuario guardado en MongoDB");
            } else {
@@ -51,6 +51,10 @@ public class Main {
                staticFileConfig.location = Location.CLASSPATH;
 
            });
+
+
+           config.routes.before("/login",  ctx -> redirigirSiAutenticado(ctx, jwtUtil));
+           config.routes.before("/signup", ctx -> redirigirSiAutenticado(ctx, jwtUtil));
 
            config.routes.get("/",ctx->ctx.redirect("/login"));
 
@@ -82,10 +86,10 @@ public class Main {
                }
            });
 
-           config.routes.get("/singup",ctx -> {
+           config.routes.get("/signup",ctx -> {
                ctx.render("/Template/singup.html");
            });
-           config.routes.post("/singup",ctx -> {
+           config.routes.post("/signup",ctx -> {
                String username = ctx.formParam("username");
                String password = ctx.formParam("password");
 
@@ -107,7 +111,7 @@ public class Main {
                    ctx.redirect("/principal");
                }else{
                    System.out.println("Usuario ya registrado en MongoDB");
-                   ctx.redirect("/Template/login.html");
+                   ctx.redirect("/login");
                }
 
            });
@@ -126,19 +130,22 @@ public class Main {
 
            // configuracion api para principal
 
-           config.routes.get("/principal",ctx -> {
+           config.routes.get("/principal", ctx -> {
                String token = ctx.cookie("token");
-
                if (token == null || !jwtUtil.isTokenValid(token)) {
                    ctx.redirect("/login");
+                   return;
                }
                String user = ctx.cookie("user");
+               String rol  = jwtUtil.getRol(token);
 
-               ctx.render("/Template/principal.html",Map.of("user",user));
-           });
+               List<Formulario> formularios = datastore.find(Formulario.class).iterator().toList();
 
-           config.routes.post("/principal",ctx -> {
-
+               ctx.render("/Template/principal.html", Map.of(
+                       "user",       user,
+                       "rol",        rol,
+                       "formularios", formularios
+               ));
            });
 
 
@@ -195,7 +202,65 @@ public class Main {
                ctx.redirect("/formulario");
            });
 
+
+           // configuracion para modificar (modificar el formulario)
+
+           config.routes.get("/modificar", ctx -> {
+               List<Formulario> formularios = datastore.find(Formulario.class).iterator().toList();
+               ctx.render("/Template/modificar.html", Map.of("formulario", formularios));
+           });
+
+
+
+           config.routes.ws("/ws/sync", ws -> {
+               ws.onConnect(ctx ->
+                       System.out.println("[WS] Conectado: " + ctx.sessionId()));
+
+               ws.onMessage(ctx -> WebSocketSync.configure(ws, datastore));
+
+               ws.onClose(ctx ->
+                       System.out.println("[WS] Desconectado: " + ctx.sessionId()));
+
+               ws.onError(ctx -> {
+                   String msg = ctx.error() != null ? ctx.error().getMessage() : "sin detalle";
+                   System.err.println("[WS] Error " + ctx.sessionId() + ": " + msg);
+               });
+
+           });
+
+           config.routes.delete("/formulario/{id}", ctx -> {
+               String token = ctx.cookie("token");
+               if (token == null || !jwtUtil.isTokenValid(token)) {
+                   ctx.status(401);
+                   return;
+               }
+               String rol = jwtUtil.getRol(token);
+               if (!"ADMIN".equals(rol)) {
+                   ctx.status(403);
+                   return;
+               }
+
+               String id = ctx.pathParam("id");
+               datastore.find(Formulario.class)
+                       .filter(Filters.eq("_id", new ObjectId(id)))
+                       .findAndDelete();
+
+               ctx.status(200);
+           });
+
+
+
        }).start(8080);
 
     }
+    private static void redirigirSiAutenticado(Context ctx, JwtUtil jwtUtil) {
+        String token = ctx.cookie("token");
+
+        if (token != null && jwtUtil.isTokenValid(token)) {
+            ctx.redirect("/principal");
+            ctx.skipRemainingHandlers();
+        }
+    }
 }
+
+

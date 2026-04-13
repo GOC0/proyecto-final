@@ -3,40 +3,156 @@
 <head>
     <meta charset='utf-8'>
     <meta http-equiv='X-UA-Compatible' content='IE=edge'>
-    <title>Dashbord</title>
+    <title>Dashboard</title>
     <meta name='viewport' content='width=device-width, initial-scale=1'>
     <link rel='stylesheet' type='text/css' href='principal.css'>
+    <style>
+        .pagination { display:flex; gap:8px; justify-content:center; margin:20px 0; }
+        .pagination button { padding:6px 14px; cursor:pointer; border-radius:6px; border:1px solid #ccc; }
+        .pagination button.active { background:#333; color:#fff; border-color:#333; }
+        .pagination button:disabled { opacity:0.4; cursor:not-allowed; }
+        table.formulario { width:100%; border-collapse:collapse; }
+        table.formulario th, table.formulario td { padding:10px 14px; border-bottom:1px solid #ddd; text-align:left; }
+        table.formulario thead { background:#f5f5f5; font-weight:600; }
+        .btn-eliminar { background:#e53935; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; }
+        .btn-eliminar:hover { background:#b71c1c; }
+        .btn-modificar { background:#1976d2; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; }
+        .btn-modificar:hover { background:#0d47a1; }
+        .acciones { display:flex; gap:6px; }
+        /* Ocultar columna acción si no es admin — controlado por clase en <body> */
+        body:not(.is-admin) .col-accion { display:none; }
+    </style>
 </head>
-<body>
+
+<body th:classappend="${rol == 'ADMIN'} ? 'is-admin' : ''">
+
 <nav class='navbar'>
     <div class='navbar-container'>
         <ul class='navbar-nav'>
             <li><a th:href="@{/formulario}">Formulario</a></li>
             <li><a th:href="@{/modificar}">Modificar</a></li>
-            <li><a th:href="@{/cerrarSession}">cerrar session</a></li>
+            <li><a th:href="@{/cerrarSession}">Cerrar sesión</a></li>
         </ul>
     </div>
 </nav>
-<h1> hola <span th:text="${user}"></span></h1>
+
+<h1>Hola, <span th:text="${user}"></span></h1>
 
 <div class='formulario-container'>
-    <div>
-        <table class='formulario'>
-            <tr>
-                <td>nombre</td>
-                <td>sector</td>
-                <td>status</td>
-                <td>action</td>
-            </tr>
-            <tr th:each="formulario : ${formulario}">
-            <td th:text="${formulario.nombre}"></td>
-            <td th:text="${formulario.sector}"></td>
-            <td th:text="${formulario.status}"></td>
-                <td> <button> </button></td>
-            </tr>
+    <table class='formulario' id="tablaFormularios">
 
-        </table>
-    </div>
+        <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Sector</th>
+            <th>Status</th>
+
+            <th class="col-accion">Acción</th>
+        </tr>
+        </thead>
+
+        <tbody id="tbody">
+        <tr th:each="f : ${formularios}">
+            <td th:text="${f.nombre}"></td>
+            <td th:text="${f.sector}"></td>
+            <td th:text="${f.status}"></td>
+
+            <td class="col-accion">
+                <div class="acciones">
+                    <button class="btn-modificar"
+                            th:onclick="'modificar(\'' + ${f.id} + '\')'">
+                        Modificar
+                    </button>
+                    <button class="btn-eliminar"
+                            th:onclick="'eliminar(\'' + ${f.id} + '\')'">
+                        Eliminar
+                    </button>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="pagination" id="paginacion"></div>
 </div>
+
+<script>
+    const FILAS_POR_PAGINA = 15;
+    const tbody     = document.getElementById('tbody');
+    const paginacion = document.getElementById('paginacion');
+    const filas     = Array.from(tbody.querySelectorAll('tr'));
+    let   paginaActual = 1;
+
+    function totalPaginas() {
+        return Math.ceil(filas.length / FILAS_POR_PAGINA);
+    }
+
+    function mostrarPagina(n) {
+        paginaActual = n;
+        const inicio = (n - 1) * FILAS_POR_PAGINA;
+        const fin    = inicio + FILAS_POR_PAGINA;
+
+        filas.forEach((fila, i) => {
+            fila.style.display = (i >= inicio && i < fin) ? '' : 'none';
+        });
+
+        renderPaginacion();
+    }
+
+    function renderPaginacion() {
+        paginacion.innerHTML = '';
+        const total = totalPaginas();
+
+        const btnAnterior = document.createElement('button');
+        btnAnterior.textContent = '← Anterior';
+        btnAnterior.disabled = paginaActual === 1;
+        btnAnterior.onclick  = () => mostrarPagina(paginaActual - 1);
+        paginacion.appendChild(btnAnterior);
+
+        for (let i = 1; i <= total; i++) {
+            const btn = document.createElement('button');
+            btn.textContent = i;
+            if (i === paginaActual) btn.classList.add('active');
+            btn.onclick = () => mostrarPagina(i);
+            paginacion.appendChild(btn);
+        }
+
+        const btnSiguiente = document.createElement('button');
+        btnSiguiente.textContent = 'Siguiente →';
+        btnSiguiente.disabled = paginaActual === total;
+        btnSiguiente.onclick  = () => mostrarPagina(paginaActual + 1);
+        paginacion.appendChild(btnSiguiente);
+    }
+
+    // Inicializar en página 1
+    if (filas.length > 0) mostrarPagina(1);
+
+    // ── Acciones ────────────────────────────────────────────────
+    function modificar(id) {
+        // Redirige a la página de modificar con el id como query param
+        window.location.href = '/modificar?id=' + id;
+    }
+
+    function eliminar(id) {
+        if (!confirm('¿Está seguro de que desea eliminar este registro?')) return;
+
+        fetch('/formulario/' + id, { method: 'DELETE' })
+            .then(res => {
+                if (res.ok) {
+                    // Eliminar la fila de la tabla sin recargar la página
+                    const fila = document.querySelector(`[data-id="${id}"]`);
+                    if (fila) {
+                        filas.splice(filas.indexOf(fila), 1);
+                        fila.remove();
+                    }
+                    mostrarPagina(Math.min(paginaActual, totalPaginas() || 1));
+                } else {
+                    alert('Error al eliminar el registro.');
+                }
+            })
+            .catch(() => alert('Error de conexión al eliminar.'));
+    }
+</script>
+
 </body>
 </html>
