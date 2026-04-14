@@ -1,0 +1,97 @@
+/* =========================================
+   datos.css — Light Blue Theme
+   ========================================= */
+
+:root {
+    --blue-50:  #E6F1FB;
+    --blue-100: #B5D4F4;
+    --blue-200: #85B7EB;
+    --blue-400: #378ADD;
+    --blue-600: #185FA5;
+    --blue-800: #0C447C;
+    --gray-50:  #F8FAFD;
+    --gray-100: #EEF3F9;
+    --gray-200: #D3DDE8;
+    --text-primary:   #1a2a3a;
+    --text-secondary: #4a6080;
+    --text-hint:      #7a95b0;
+    --radius-md: 8px;
+    --radius-lg: 14px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    background: var(--gray-50);
+    color: var(--text-primary);
+}
+
+/* ----- Navbar ----- */
+.navbar {
+    background: var(--blue-600);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+.navbar-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+.navbar-nav {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.navbar-nav li a {
+    display: block;
+    padding: 14px 16px;
+    color: var(--blue-100);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+}
+
+.navbar-nav li a:hover,
+.navbar-nav li a.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+/* ----- Page container ----- */
+.container {
+    max-width: 900px;
+    margin: 2.5rem auto;
+    padding: 0 1.5rem 3rem;
+}
+
+/* ----- Heading ----- */
+h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--blue-800);
+    margin-bottom: 2rem;
+}
+
+/* ----- Chart cards ----- */
+canvas {
+    display: block;
+    background: #ffffff;
+    border: 0.5px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    width: 100% !important;
+    max-height: 380px;
+    margin-bottom: 1.5rem;
+}

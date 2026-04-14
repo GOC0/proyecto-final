@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class Main {
 
@@ -206,8 +207,83 @@ public class Main {
            // configuracion para modificar (modificar el formulario)
 
            config.routes.get("/modificar", ctx -> {
+               String id = ctx.queryParam("id");
+               Formulario seleccionado = null;
+               if (id != null) {
+                   seleccionado = datastore.find(Formulario.class)
+                           .filter(Filters.eq("_id", new ObjectId(id)))
+                           .first();
+               }
+
                List<Formulario> formularios = datastore.find(Formulario.class).iterator().toList();
-               ctx.render("/Template/modificar.html", Map.of("formulario", formularios));
+
+               List<String> sector= new ArrayList<>();
+               sector.add("santiago");
+               sector.add("Montecristi");
+               sector.add(" Puerto Plata");
+               sector.add("Dajabón");
+               sector.add("Espaillat");
+               sector.add("Valverde");
+
+
+
+               ctx.render("/Template/modificar.html", Map.of(
+                       "formularios", formularios,
+                       "formulario", seleccionado != null ? seleccionado : new Formulario(),
+                       "sector", sector
+               ));
+           });
+
+
+           config.routes.get("/modificar/{id}", ctx -> {
+               String id = ctx.pathParam("id");
+
+               Formulario formulario = datastore.find(Formulario.class)
+                       .filter(Filters.eq("_id", new ObjectId(id)))
+                       .first();
+
+               List<Formulario> formularios = datastore.find(Formulario.class).iterator().toList();
+               List<String> sector= new ArrayList<>();
+               sector.add("santiago");
+               sector.add("Montecristi");
+               sector.add(" Puerto Plata");
+               sector.add("Dajabón");
+               sector.add("Espaillat");
+               sector.add("Valverde");
+
+
+               ctx.render("/Template/modificar.html", Map.of(
+                       "formularios", formularios,
+                       "formulario", formulario,
+                       "sector",sector
+               ));
+           });
+
+           config.routes.post("/modificar", ctx -> {
+
+               String id        = ctx.formParam("id");
+               String nombre    = ctx.formParam("nombre");
+               String apellido  = ctx.formParam("apellido");
+               String telefono  = ctx.formParam("telefono");
+               String sector    = ctx.formParam("sector");
+
+               Formulario formulario = datastore.find(Formulario.class)
+                       .filter(Filters.eq("_id", new ObjectId(id)))
+                       .first();
+
+               if (formulario == null) {
+                   ctx.status(404).result("No encontrado");
+                   return;
+               }
+
+               formulario.setNombre(nombre);
+               formulario.setApellido(apellido);
+               formulario.setTelefono(telefono);
+               formulario.setSector(sector);
+
+               datastore.save(formulario);
+
+               ctx.redirect("/modificar");
            });
 
 
@@ -247,6 +323,138 @@ public class Main {
 
                ctx.status(200);
            });
+
+           config.routes.get("/administrarUsuario", ctx -> {
+
+               List<Usuario> usuarios = datastore.find(Usuario.class).iterator().toList();
+
+               ctx.render("/Template/AdministrarUsuario.html", Map.of(
+                       "usuarios", usuarios
+               ));
+           });
+
+
+           config.routes.post("/ActualizarStatus", ctx -> {
+               String nombreUsuario = ctx.formParam("nombre");
+               String nuevoRol      = ctx.formParam("rol");
+
+
+
+               if (nombreUsuario != null && nuevoRol != null) {
+
+                   if ("admin".equalsIgnoreCase(nombreUsuario)) {
+                       ctx.status(403).result("No se puede modificar el rol del usuario administrador");
+                       return;
+                   }
+
+                   Usuario u = datastore.find(Usuario.class)
+                           .filter(Filters.eq("usuario", nombreUsuario))
+                           .first();
+
+                   if (u != null) {
+                       try {
+                           Rol rolEnum = Rol.valueOf(nuevoRol);
+                           u.setRol(rolEnum);
+                           datastore.save(u);
+                           ctx.result("Rol actualizado correctamente");
+                           ctx.redirect("/administrarUsuario");
+                       } catch (IllegalArgumentException e) {
+                           ctx.status(400).result("Rol inválido: " + nuevoRol);
+                       }
+                   } else {
+                       ctx.status(404).result("Usuario no encontrado");
+                   }
+               } else {
+                   ctx.status(400).result("Parámetros inválidos");
+               }
+           });
+
+
+           config.routes.post("/eliminarUsuario", ctx -> {
+               String id = ctx.formParam("id");
+
+               if (id != null) {
+                   Usuario u = datastore.find(Usuario.class)
+                           .filter(Filters.eq("_id", new ObjectId(id)))
+                           .first();
+
+                   if ("admin".equalsIgnoreCase(u.getUsuario())) {
+                       ctx.status(403).result("No se puede modificar el rol del usuario administrador");
+                       ctx.redirect("/administrarUsuario");
+                       return;
+                   }
+
+                   if (u != null) {
+                       datastore.delete(u);
+                       ctx.result("Usuario eliminado correctamente");
+                       ctx.redirect("/administrarUsuario");
+                   } else {
+                       ctx.status(404).result("Usuario no encontrado");
+                   }
+               } else {
+                   ctx.status(400).result("ID inválido");
+               }
+           });
+
+           config.routes.get("/api/formulario/{id}", ctx -> {
+
+               String id = ctx.pathParam("id");
+
+               Formulario f = datastore.find(Formulario.class)
+                       .filter(Filters.eq("_id", new ObjectId(id)))
+                       .first();
+
+               if (f == null) {
+                   ctx.status(404);
+                   return;
+               }
+
+               ctx.json(f);
+           });
+
+           config.routes.get("/informacion", ctx -> {
+
+               String id = ctx.queryParam("id");
+
+               List<Formulario> formularios = datastore.find(Formulario.class)
+                       .iterator()
+                       .toList();
+
+               Formulario formulario = null;
+
+               if (id != null) {
+                   formulario = datastore.find(Formulario.class)
+                           .filter(Filters.eq("_id", new ObjectId(id)))
+                           .first();
+               }
+
+               ctx.render("/Template/informacion.html", Map.of(
+                       "formularios", formularios,
+                       "formulario", formulario != null ? formulario : new Formulario()
+               ));
+           });
+
+           config.routes.get("/Datos", ctx -> {
+
+               List<Formulario> formularios = datastore.find(Formulario.class)
+                       .iterator()
+                       .toList();
+
+               int total = formularios.size();
+
+
+               Map<String, Long> sectores = formularios.stream()
+                       .collect(Collectors.groupingBy(
+                               Formulario::getSector,
+                               Collectors.counting()
+                       ));
+
+               ctx.render("/Template/Datos.html", Map.of(
+                       "total", total,
+                       "sectores", sectores
+               ));
+           });
+
 
 
 

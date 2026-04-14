@@ -18,22 +18,32 @@
             z-index: 999;
             transition: background 0.3s;
         }
-        #sync-bar.connected    { background: #d4edda; color: #155724; }
-        #sync-bar.disconnected { background: #fff3cd; color: #856404; }
-        #sync-bar.error        { background: #f8d7da; color: #721c24; }
+        #sync-bar.connected    { background: #d4f4e2; color: #0a4a25; }
+        #sync-bar.disconnected { background: #fff8e1; color: #7a5c00; }
+        #sync-bar.error        { background: #fde8e8; color: #6b1010; }
         #sync-bar .dot {
-            width: 10px; height: 10px;
+            width: 9px; height: 9px;
             border-radius: 50%;
             display: inline-block;
+            flex-shrink: 0;
         }
-        #sync-bar.connected    .dot { background: #28a745; }
-        #sync-bar.disconnected .dot { background: #ffc107; }
-        #sync-bar.error        .dot { background: #dc3545; }
-
+        #sync-bar.connected    .dot { background: #1d9e75; }
+        #sync-bar.disconnected .dot { background: #ef9f27; }
+        #sync-bar.error        .dot { background: #e24b4a; }
+        #sync-bar #btnSyncNow {
+            margin-left: auto;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            border-radius: 6px;
+            border: 0.5px solid currentColor;
+            background: transparent;
+            cursor: pointer;
+            color: inherit;
+        }
         #toast {
             position: fixed;
             top: 20px; right: 20px;
-            background: #343a40;
             color: #fff;
             padding: 12px 20px;
             border-radius: 8px;
@@ -42,15 +52,23 @@
             z-index: 1000;
             animation: fadeIn 0.3s;
         }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; } }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; } }
+
+        /* colores de estado geo/camara en tema azul */
+        .status-ok  { color: #1d9e75 !important; }
+        .status-err { color: #e24b4a !important; }
     </style>
 </head>
 <body>
 <nav class='navbar'>
     <div class='navbar-container'>
         <ul class='navbar-nav'>
+            <li><a th:href="@{/principal}">Dashboard</a></li>
             <li><a th:href="@{/formulario}">Formulario</a></li>
             <li><a th:href="@{/modificar}">Modificar</a></li>
+            <li><a th:href="@{/administrarUsuario}">Administrar usuario</a></li>
+            <li><a th:href="@{/informacion}">Información</a></li>
+            <li><a th:href="@{/RegistroLocal}">Registros locales</a></li>
             <li><a th:href="@{/cerrarSession}">Cerrar sesión</a></li>
         </ul>
     </div>
@@ -59,7 +77,7 @@
 <div class='container'>
     <div class='Formulario'>
         <div class='formulario-container'>
-            <form class='formulario' id="formulario"><!-- Sin action/method: enviamos via Worker -->
+            <form class='formulario' id="formulario">
 
                 <input type="text"   name="nombre"   placeholder="Nombre"   required />
                 <input type="text"   name="apellido" placeholder="Apellido" required />
@@ -71,8 +89,8 @@
 
                 <input type="number" name="telefono" placeholder="Teléfono" required />
 
-                <input type="hidden" name="latitud"   id="latitud" />
-                <input type="hidden" name="longitud"  id="longitud" />
+                <input type="hidden" name="latitud"    id="latitud" />
+                <input type="hidden" name="longitud"   id="longitud" />
                 <input type="hidden" name="fotoNombre" id="fotoNombre" value="captura.jpg" />
                 <input type="hidden" name="fotoBase64" id="fotoBase64" />
 
@@ -84,11 +102,11 @@
                          style="display:none; max-width:320px; border-radius:8px; margin-top:8px;" />
 
                     <div class="camera-buttons" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" id="btnAbrir">📷 Abrir cámara</button>
+                        <button type="button" id="btnAbrir">Abrir cámara</button>
                         <button type="button" id="btnCapturar" style="display:none;">Capturar foto</button>
                         <button type="button" id="btnRepetir"  style="display:none;">Repetir</button>
                     </div>
-                    <p id="camera-status" style="font-size:0.85rem; color:gray;"></p>
+                    <p id="camera-status"></p>
                 </div>
 
                 <p id="geo-status">Obteniendo ubicación...</p>
@@ -99,92 +117,139 @@
     </div>
 </div>
 
-<!-- Barra de estado de sincronización -->
 <div id="sync-bar" class="disconnected">
     <span class="dot"></span>
     <span id="sync-text">Iniciando…</span>
-    <button type="button" id="btnSyncNow"
-            style="margin-left:auto; padding:4px 10px; font-size:0.8rem; cursor:pointer;">
-        Sincronizar ahora
-    </button>
+    <button type="button" id="btnSyncNow">Sincronizar ahora</button>
     <span id="sync-pending" style="font-size:0.8rem;"></span>
 </div>
 
-<!-- Notificación emergente -->
 <div id="toast"></div>
 
 <script>
+    // ─── Registrar Service Worker (caché offline) ─────────────────────────────────
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/serviceWorker.js').catch(() => {});
+    }
 
-    const worker = new Worker('syncWorker.js');
+    // ─── Web Worker ───────────────────────────────────────────────────────────────
+    const worker = new Worker('/syncWorker.js');
 
     worker.onmessage = e => {
         const { type } = e.data;
-
         switch (type) {
-
             case 'DB_READY':
                 showToast('Base de datos local lista ✔', 'success');
+                refreshPendingCount();
                 break;
-
             case 'SAVED':
                 showToast(`Guardado localmente (id: ${e.data.localId}) ✔`, 'success');
                 resetForm();
                 refreshPendingCount();
                 break;
-
             case 'WS_STATUS':
                 updateSyncBar(e.data.status);
                 break;
-
             case 'SYNC_STARTED':
-                if (e.data.count > 0) {
-                    showToast(`Sincronizando ${e.data.count} registro(s)…`, 'info');
-                }
+                if (e.data.count > 0) showToast(`Sincronizando ${e.data.count} registro(s)…`, 'info');
                 break;
-
             case 'SYNC_ACK':
-                showToast(`Registro sincronizado con el servidor ✔`, 'success');
+                showToast('Registro sincronizado con el servidor ✔', 'success');
                 refreshPendingCount();
                 break;
-
             case 'ALL_RECORDS':
                 updatePendingBadge(e.data.records);
+                 renderTable(e.data.records);
                 break;
-
             case 'ERROR':
                 showToast('Error: ' + e.data.message, 'error');
                 break;
         }
     };
 
-    // Inicializar el worker
     worker.postMessage({ type: 'INIT' });
+    window.addEventListener('beforeunload', () => worker.postMessage({ type: 'DISCONNECT' }));
 
-    // Detener el worker al salir de la página
-    window.addEventListener('beforeunload', () => {
-        worker.postMessage({ type: 'DISCONNECT' });
-    });
+    function renderTable(records) {
+    const tbody = document.getElementById('tbody');
 
+    if (records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No hay registros locales.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = records.map((r, i) => {
+        const foto = r.fotoBase64
+            ? `<img class="foto-thumb" src="data:image/jpeg;base64,${r.fotoBase64}" alt="foto">`
+            : `<span style="color:#7a95b0; font-size:12px;">Sin foto</span>`;
+
+        return `<tr>
+            <td>${i+1}</td>
+            <td>${r.nombre}</td>
+            <td>${r.apellido}</td>
+            <td>${r.sector}</td>
+            <td>${r.telefono}</td>
+            <td>${foto}</td>
+            <td><span class="badge ${r.syncStatus}">${r.syncStatus === 'pending' ? 'Pendiente' : 'Sincronizado'}</span></td>
+            <td class="actions">
+                <button class="btn-edit" onclick="openEditModal(${r.localId})">Editar</button>
+                ${r.syncStatus === 'pending' ? `<button class="btn-sync" onclick="syncOne(${r.localId})">Enviar</button>` : ''}
+                <button class="btn-delete" onclick="askDelete(${r.localId})">Borrar</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+
+    // ─── Envío del formulario ─────────────────────────────────────────────────────
     const formulario = document.getElementById('formulario');
 
-    formulario.addEventListener('submit', e => {
-        e.preventDefault(); // NO enviamos al servidor directamente
+    formulario.addEventListener('submit', async e => {
+        e.preventDefault();
 
-        const fd = new FormData(formulario);
+        const fotoBase64 = document.getElementById('fotoBase64').value;
+        const latitud    = document.getElementById('latitud').value;
+        const longitud   = document.getElementById('longitud').value;
+
+        if (!fotoBase64) { showToast('Debe capturar una foto antes de guardar.', 'error'); return; }
+        if (!latitud || !longitud) { showToast('Esperando ubicación GPS…', 'error'); return; }
+
+        const fd   = new FormData(formulario);
         const data = Object.fromEntries(fd.entries());
 
-        // Validaciones mínimas antes de guardar
-        if (!data.fotoBase64) {
-            showToast('Debe capturar una foto antes de guardar.', 'error');
-            return;
-        }
-        if (!data.latitud || !data.longitud) {
-            showToast('Esperando ubicación GPS…', 'error');
-            return;
+        if (navigator.onLine) {
+            try {
+                const ctrl    = new AbortController();
+                const timeout = setTimeout(() => ctrl.abort(), 8000);
+                const resp    = await fetch('/formulario', { method: 'POST', body: fd, signal: ctrl.signal });
+                clearTimeout(timeout);
+
+                if (resp.ok) {
+                    showToast('Guardado en servidor ✔', 'success');
+                    resetForm();
+                    return;
+                }
+                showToast('Error en servidor, guardando localmente…', 'error');
+            } catch (err) {
+                const msg = err.name === 'AbortError'
+                    ? 'Tiempo de espera agotado, guardando localmente…'
+                    : 'Fallo de red, guardando localmente…';
+                showToast(msg, 'error');
+            }
+        } else {
+            showToast('Sin conexión — guardado localmente', 'info');
         }
 
-        // Enviar al worker para persistir en IndexedDB
         worker.postMessage({ type: 'SAVE', data });
+    });
+
+    // ─── Cambios de red ───────────────────────────────────────────────────────────
+    window.addEventListener('online', () => {
+        showToast('Conexión restaurada, sincronizando…', 'info');
+        worker.postMessage({ type: 'SYNC_NOW' });
+    });
+    window.addEventListener('offline', () => {
+        showToast('Sin conexión — los nuevos registros se guardarán localmente', 'info');
     });
 
     document.getElementById('btnSyncNow').addEventListener('click', () => {
@@ -192,18 +257,37 @@
         showToast('Iniciando sincronización manual…', 'info');
     });
 
-    function resetForm() {
-        formulario.reset();
-        document.getElementById('fotoBase64').value = '';
-        document.getElementById('preview').style.display    = 'none';
-        document.getElementById('btnAbrir').style.display   = 'inline-block';
-        document.getElementById('btnCapturar').style.display = 'none';
-        document.getElementById('btnRepetir').style.display  = 'none';
-        document.getElementById('camera-status').textContent = '';
-        document.getElementById('btnEnviar').disabled = true;
-        stopStream();
+    // ─── Geolocalización ──────────────────────────────────────────────────────────
+    function pedirGeolocalizacion() {
+        const geoStatus = document.getElementById('geo-status');
+        geoStatus.textContent = 'Obteniendo ubicación...';
+        geoStatus.className   = '';
+
+        if (!navigator.geolocation) {
+            geoStatus.textContent = 'Su navegador no soporta geolocalización.';
+            geoStatus.className   = 'status-err';
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                document.getElementById('latitud').value  = pos.coords.latitude;
+                document.getElementById('longitud').value = pos.coords.longitude;
+                geoStatus.textContent = 'Ubicación obtenida correctamente.';
+                geoStatus.className   = 'status-ok';
+                enableSubmitIfReady();
+            },
+            () => {
+                geoStatus.textContent = 'No se pudo obtener la ubicación.';
+                geoStatus.className   = 'status-err';
+            },
+            { timeout: 10000, maximumAge: 60000 }
+        );
     }
 
+    pedirGeolocalizacion();
+
+    // ─── Cámara ───────────────────────────────────────────────────────────────────
     const video        = document.getElementById('video');
     const canvas       = document.getElementById('canvas');
     const preview      = document.getElementById('preview');
@@ -212,7 +296,6 @@
     const btnRepetir   = document.getElementById('btnRepetir');
     const cameraStatus = document.getElementById('camera-status');
     const btnEnviar    = document.getElementById('btnEnviar');
-
     let stream = null;
 
     btnAbrir.addEventListener('click', async () => {
@@ -221,16 +304,17 @@
                 video: { facingMode: { ideal: 'environment' } },
                 audio: false
             });
-            video.srcObject = stream;
-            video.style.display       = 'block';
-            btnAbrir.style.display    = 'none';
+            video.srcObject        = stream;
+            video.style.display    = 'block';
+            btnAbrir.style.display = 'none';
             btnCapturar.style.display = 'inline-block';
-            preview.style.display     = 'none';
-            btnRepetir.style.display  = 'none';
-            cameraStatus.textContent  = 'Cámara activa. Encuadre y capture.';
+            preview.style.display  = 'none';
+            btnRepetir.style.display = 'none';
+            cameraStatus.textContent = 'Cámara activa. Encuadre y capture.';
+            cameraStatus.className   = '';
         } catch (err) {
             cameraStatus.textContent = 'No se pudo acceder a la cámara: ' + err.message;
-            cameraStatus.style.color = 'red';
+            cameraStatus.className   = 'status-err';
         }
     });
 
@@ -242,82 +326,68 @@
         const base64Full = canvas.toDataURL('image/jpeg', 0.85);
         document.getElementById('fotoBase64').value = base64Full.split(',')[1];
 
-        preview.src           = base64Full;
-        preview.style.display = 'block';
-        video.style.display   = 'none';
+        preview.src              = base64Full;
+        preview.style.display    = 'block';
+        video.style.display      = 'none';
         stopStream();
-
         btnCapturar.style.display = 'none';
         btnRepetir.style.display  = 'inline-block';
         cameraStatus.textContent  = 'Foto capturada.';
-        cameraStatus.style.color  = 'green';
+        cameraStatus.className    = 'status-ok';
         enableSubmitIfReady();
     });
 
     btnRepetir.addEventListener('click', () => {
         document.getElementById('fotoBase64').value = '';
-        preview.style.display    = 'none';
-        btnRepetir.style.display = 'none';
-        btnAbrir.style.display   = 'inline-block';
-        cameraStatus.textContent = '';
-        btnEnviar.disabled       = true;
+        preview.style.display     = 'none';
+        btnRepetir.style.display  = 'none';
+        btnAbrir.style.display    = 'inline-block';
+        cameraStatus.textContent  = '';
+        cameraStatus.className    = '';
+        btnEnviar.disabled        = true;
     });
 
     function stopStream() {
-        if (stream) {
-            stream.getTracks().forEach(t => t.stop());
-            stream = null;
-        }
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     }
     window.addEventListener('beforeunload', stopStream);
 
-
-    const geoStatus = document.getElementById('geo-status');
-
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-            pos => {
-                document.getElementById('latitud').value  = pos.coords.latitude;
-                document.getElementById('longitud').value = pos.coords.longitude;
-                geoStatus.textContent = 'Ubicación obtenida correctamente.';
-                geoStatus.style.color = 'green';
-                enableSubmitIfReady();
-            },
-            () => {
-                geoStatus.textContent = 'No se pudo obtener la ubicación.';
-                geoStatus.style.color = 'red';
-            }
-        );
-    } else {
-        geoStatus.textContent = 'Su navegador no soporta geolocalización.';
-        geoStatus.style.color = 'red';
-    }
-
+    // ─── Helpers ──────────────────────────────────────────────────────────────────
     function enableSubmitIfReady() {
         const hasGeo   = document.getElementById('latitud').value   !== '';
         const hasPhoto = document.getElementById('fotoBase64').value !== '';
         btnEnviar.disabled = !(hasGeo && hasPhoto);
     }
 
+    function resetForm() {
+        formulario.reset();
+        document.getElementById('fotoBase64').value      = '';
+        preview.style.display                            = 'none';
+        btnAbrir.style.display                           = 'inline-block';
+        btnCapturar.style.display                        = 'none';
+        btnRepetir.style.display                         = 'none';
+        cameraStatus.textContent                         = '';
+        cameraStatus.className                           = '';
+        btnEnviar.disabled                               = true;
+        stopStream();
+        pedirGeolocalizacion();
+    }
 
     let toastTimer = null;
-
     function showToast(msg, level = 'info') {
         const toast = document.getElementById('toast');
         toast.textContent = msg;
         toast.style.display = 'block';
         toast.style.background =
-            level === 'success' ? '#28a745' :
-            level === 'error'   ? '#dc3545' : '#343a40';
+            level === 'success' ? '#1d9e75' :
+            level === 'error'   ? '#e24b4a' : '#185FA5';
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
     }
 
     function updateSyncBar(status) {
-        const bar  = document.getElementById('sync-bar');
-        const text = document.getElementById('sync-text');
-        bar.className = status;
-        text.textContent =
+        document.getElementById('sync-bar').className = status;
+        document.getElementById('sync-text').textContent =
             status === 'connected'    ? 'Conectado al servidor' :
             status === 'disconnected' ? 'Sin conexión — los datos se guardan localmente' :
                                         'Error de conexión';
@@ -329,10 +399,9 @@
 
     function updatePendingBadge(records) {
         const pending = records.filter(r => r.syncStatus === 'pending').length;
-        const badge   = document.getElementById('sync-pending');
-        badge.textContent = pending > 0 ? `(${pending} pendiente${pending > 1 ? 's' : ''})` : '';
+        document.getElementById('sync-pending').textContent =
+            pending > 0 ? `(${pending} pendiente${pending > 1 ? 's' : ''})` : '';
     }
 </script>
-
 </body>
 </html>

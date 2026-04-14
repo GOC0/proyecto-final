@@ -19,14 +19,14 @@
     <div class="login-body">
         <a class="back-link" th:href="@{/login}">← Regresar a login</a>
 
-        <form action="#" th:action="@{/singup}" method="post">
+        <form action="#" th:action="@{/signup}" method="post">
             <div class="field">
                 <label>Nuevo usuario</label>
                 <input type="text" name="username" placeholder="Elige un usuario" required>
             </div>
             <div class="field">
                 <label>Contraseña</label>
-                <input type="password" name="password" placeholder="Mínimo 8 caracteres" required>
+                <input type="password" name="password" placeholder="Password" required>
             </div>
             <button type="submit" class="btn-main">Crear cuenta</button>
         </form>

@@ -24,11 +24,11 @@ public class Foto {
         this.name = name;
     }
 
-    public String getFotoBas64() {
+    public String getFotoBase64() {
         return fotoBase64;
     }
 
-    public void setFotoBas64(String fotoBas64) {
-        this.fotoBase64 = fotoBas64;
+    public void setFotoBase64(String fotoBase64) {
+        this.fotoBase64 = fotoBase64;
     }
 }

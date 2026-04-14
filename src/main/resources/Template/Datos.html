@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset='utf-8'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <title>Dashboard</title>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <link rel='stylesheet' type='text/css' href='datos.css'>
+</head>
+
+<body th:classappend="${rol == 'ADMIN'} ? 'is-admin' : ''">
+
+<nav class='navbar'>
+    <div class='navbar-container'>
+        <ul class='navbar-nav'>
+            <li><a th:href="@{/principal}">Dashboard</a></li>
+            <li><a th:href="@{/formulario}">Formulario</a></li>
+            <li><a th:href="@{/modificar}">Modificar</a></li>
+            <li><a th:href="@{/informacion}">informacion</a></li>
+            <li>
+                <a th:href="@{/administrarUsuario}">administrar Usuario</a>
+            </li>
+            <li><a th:href="@{/cerrarSession}">Cerrar sesión</a></li>
+        </ul>
+    </div>
+</nav>
+<div class='container'>
+
+    <h1>Dashboard de Encuestas</h1>
+
+    <canvas id="graficoTotal"></canvas>
+    <br>
+    <canvas id="graficoSector"></canvas>
+
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script th:inline="javascript">
+
+        // Datos desde backend
+        const total = [[${total}]];
+        const sectores = [[${sectores}]];
+
+        new Chart(document.getElementById('graficoTotal'), {
+            type: 'bar',
+            data: {
+                labels: ['Encuestas'],
+                datasets: [{
+                    label: 'Total de encuestas',
+                    data: [total]
+                }]
+            }
+        });
+
+        const labels = Object.keys(sectores);
+        const values = Object.values(sectores);
+
+        new Chart(document.getElementById('graficoSector'), {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Encuestas por sector',
+                    data: values
+                }]
+            }
+        });
+
+    </script>
+
+</body>
+</html>

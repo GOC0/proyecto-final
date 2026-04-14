@@ -14,49 +14,59 @@ public class WebSocketSync {
     private static final ObjectMapper mapper = new ObjectMapper();
     private static final Map<String, WsMessageContext> sessions = new ConcurrentHashMap<>();
 
-    // BUG 1: El método recibía Javalin app y llamaba app.ws() — inválido en Javalin 7.
-    // Ahora recibe WsConfig directamente para usarse dentro del config.routes.ws() del main
     public static void configure(WsConfig ws, Datastore datastore) {
 
         ws.onConnect(ctx ->
                 System.out.println("[WS] Cliente conectado: " + ctx.sessionId())
         );
-
         ws.onMessage(ctx -> {
+
             sessions.put(ctx.sessionId(), ctx);
+
             try {
                 JsonNode msg = mapper.readTree(ctx.message());
                 String type = msg.get("type").asText();
 
                 if ("SYNC".equals(type)) {
-                    JsonNode payload = msg.get("payload");
 
-                    Formulario formulario = mapper.treeToValue(payload, Formulario.class);
-                    datastore.save(formulario);
+                    JsonNode payload = msg.get("payload");
 
                     long localId = payload.has("localId")
                             ? payload.get("localId").asLong()
                             : -1L;
 
-                    String ack = mapper.writeValueAsString(
-                            Map.of("type", "ACK", "localId", localId)
-                    );
-                    ctx.send(ack);
+                    String sessionId = ctx.sessionId();
 
-                    System.out.println("[WS] ACK enviado (localId=" + localId + ")");
+                    // 🔥 GUARDAR EN THREAD SEPARADO
+                    new Thread(() -> {
+                        try {
+
+                            Formulario formulario = mapper.treeToValue(payload, Formulario.class);
+                            datastore.save(formulario);
+
+                            String ack = mapper.writeValueAsString(
+                                    Map.of("type", "ACK", "localId", localId)
+                            );
+
+                            // 🔥 RECUPERAR SESIÓN SEGURA
+                            WsMessageContext client = sessions.get(sessionId);
+
+                            if (client != null) {
+                                client.send(ack);
+                            }
+
+                            System.out.println("[WS] Guardado + ACK " + localId);
+
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }).start();
                 }
 
             } catch (Exception e) {
-                System.err.println("[WS] Error procesando mensaje: " + e.getMessage());
-                try {
-                    ctx.send(mapper.writeValueAsString(
-                            Map.of("type", "ERROR", "message", e.getMessage())
-                    ));
-                } catch (Exception ignored) {
-                }
+                e.printStackTrace();
             }
         });
-
         ws.onClose(ctx -> {
             sessions.remove(ctx.sessionId());
             // BUG 2: ctx.status() en WsCloseContext devuelve int (código de cierre WebSocket),

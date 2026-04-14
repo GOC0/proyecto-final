@@ -19,8 +19,7 @@
         .btn-modificar { background:#1976d2; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; }
         .btn-modificar:hover { background:#0d47a1; }
         .acciones { display:flex; gap:6px; }
-        /* Ocultar columna acción si no es admin — controlado por clase en <body> */
-        body:not(.is-admin) .col-accion { display:none; }
+
     </style>
 </head>
 
@@ -29,12 +28,24 @@
 <nav class='navbar'>
     <div class='navbar-container'>
         <ul class='navbar-nav'>
+            <li><a th:href="@{/principal}">Dashboard</a></li>
             <li><a th:href="@{/formulario}">Formulario</a></li>
             <li><a th:href="@{/modificar}">Modificar</a></li>
+            <li><a th:href="@{/informacion}">informacion</a></li>
+            <li th:if="${rol == 'ADMIN'}">
+                <a th:href="@{/administrarUsuario}">administrar Usuario</a>
+            </li>
+            <li th:if="${rol == 'ADMIN'}">
+                <a th:href="@{/Datos}">Datos generales</a>
+            </li>
+            <li><a th:href="@{/RegistroLocal}">Registro local</a></li>
             <li><a th:href="@{/cerrarSession}">Cerrar sesión</a></li>
+
         </ul>
     </div>
 </nav>
+<div class='container'>
+
 
 <h1>Hola, <span th:text="${user}"></span></h1>
 
@@ -45,7 +56,6 @@
         <tr>
             <th>Nombre</th>
             <th>Sector</th>
-            <th>Status</th>
 
             <th class="col-accion">Acción</th>
         </tr>
@@ -55,22 +65,25 @@
         <tr th:each="f : ${formularios}">
             <td th:text="${f.nombre}"></td>
             <td th:text="${f.sector}"></td>
-            <td th:text="${f.status}"></td>
 
             <td class="col-accion">
                 <div class="acciones">
-                    <button class="btn-modificar"
-                            th:onclick="'modificar(\'' + ${f.id} + '\')'">
-                        Modificar
+                    <button class="btn-informacion"
+                            th:attr="data-id=${f.id}">
+                        Información
                     </button>
+
                     <button class="btn-eliminar"
-                            th:onclick="'eliminar(\'' + ${f.id} + '\')'">
+                            th:if="${rol == 'ADMIN'}"
+                            th:attr="data-id=${f.id}">
                         Eliminar
                     </button>
                 </div>
             </td>
+
         </tr>
         </tbody>
+
     </table>
 
     <div class="pagination" id="paginacion"></div>
@@ -124,34 +137,49 @@
         paginacion.appendChild(btnSiguiente);
     }
 
+    function verInformacion(id) {
+    window.location.href = '/informacion?id=' + id;
+}
+
     // Inicializar en página 1
     if (filas.length > 0) mostrarPagina(1);
 
     // ── Acciones ────────────────────────────────────────────────
-    function modificar(id) {
-        // Redirige a la página de modificar con el id como query param
-        window.location.href = '/modificar?id=' + id;
-    }
+    document.querySelectorAll('.btn-informacion').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        verInformacion(id);
+    });
+});
 
-    function eliminar(id) {
-        if (!confirm('¿Está seguro de que desea eliminar este registro?')) return;
 
-        fetch('/formulario/' + id, { method: 'DELETE' })
-            .then(res => {
-                if (res.ok) {
-                    // Eliminar la fila de la tabla sin recargar la página
-                    const fila = document.querySelector(`[data-id="${id}"]`);
-                    if (fila) {
-                        filas.splice(filas.indexOf(fila), 1);
-                        fila.remove();
-                    }
-                    mostrarPagina(Math.min(paginaActual, totalPaginas() || 1));
-                } else {
-                    alert('Error al eliminar el registro.');
+document.querySelectorAll('.btn-eliminar').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        eliminar(id);
+    });
+});
+  function eliminar(id) {
+    if (!confirm('¿Está seguro de que desea eliminar este registro?')) return;
+
+    fetch('/formulario/' + id, { method: 'DELETE' })
+        .then(res => {
+            if (res.ok) {
+                const btn = document.querySelector(`.btn-eliminar[data-id="${id}"]`);
+                if (btn) {
+                    const fila = btn.closest('tr'); // sube hasta la fila
+                    if (fila) fila.remove();
                 }
-            })
-            .catch(() => alert('Error de conexión al eliminar.'));
-    }
+
+                showToast('Registro eliminado ✔', 'success');
+            } else {
+                alert('Error al eliminar el registro.');
+            }
+        })
+        .catch(() => alert('Error de conexión al eliminar.'));
+}
+
+
 </script>
 
 </body>

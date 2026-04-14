@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset='utf-8'>
+    <title>Modificar</title>
+
+    <link rel='stylesheet' href='usuario.css'>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <link rel='stylesheet' href='informacion.css'>
+
+    <style>
+        #map {
+            height: 300px;
+            margin-top: 15px;
+            border-radius: 10px;
+        }
+        img {
+            max-width: 200px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class='navbar'>
+    <div class='navbar-container'>
+        <ul class='navbar-nav'>
+            <li><a th:href="@{/principal}">Dashboard</a></li>
+            <li><a th:href="@{/formulario}">Formulario</a></li>
+            <li><a th:href="@{/modificar}">Modificar</a></li>
+            <li><a th:href="@{/informacion}">informacion</a></li>
+            <li><a th:href="@{/administrarUsuario}">administrar Usuario</a></li>
+            <li><a th:href="@{/cerrarSession}">Cerrar sesión</a></li>
+        </ul>
+    </div>
+</nav>
+<div class='container'>
+
+    <h1>Seleccionar formulario</h1>
+
+    <!-- SELECT -->
+    <select onchange="cargarFormulario(this.value)">
+        <option value="">Seleccione</option>
+        <option th:each="f : ${formularios}"
+                th:value="${f.id}"
+                th:text="${f.nombre}">
+        </option>
+    </select>
+
+    <!-- DATOS -->
+    <div id="detalle" style="display:none;">
+
+        <h2>Datos</h2>
+
+        <p><b>Nombre:</b> <span id="nombre"></span></p>
+        <p><b>Apellido:</b> <span id="apellido"></span></p>
+        <p><b>Teléfono:</b> <span id="telefono"></span></p>
+        <p><b>Sector:</b> <span id="sector"></span></p>
+
+        <!-- FOTO -->
+        <img id="foto" />
+
+        <!-- MAPA -->
+        <div id="map"></div>
+
+    </div>
+</div>
+
+<script>
+    let map = null;
+    let marker = null;
+
+    function cargarFormulario(id) {
+
+        if (!id) return;
+
+        fetch('/api/formulario/' + id)
+            .then(res => {
+                if (!res.ok) throw new Error("Error en servidor");
+                return res.json();
+            })
+            .then(data => {
+
+                console.log("DATA:", data);
+
+                document.getElementById('detalle').style.display = 'block';
+
+                document.getElementById('nombre').textContent   = data.nombre || '';
+                document.getElementById('apellido').textContent = data.apellido || '';
+                document.getElementById('telefono').textContent = data.telefono || '';
+                document.getElementById('sector').textContent   = data.sector || '';
+
+                // ===== FOTO =====
+                const img = document.getElementById('foto');
+
+                if (data.foto && data.foto.fotoBase64) {
+                    img.src = "data:image/jpeg;base64," + data.foto.fotoBase64;
+                    img.style.display = 'block';
+                } else {
+                    img.style.display = 'none';
+                    console.warn("No hay imagen");
+                }
+
+                // ===== MAPA =====
+                if (data.latitud && data.longitud) {
+                    mostrarMapa(data.latitud, data.longitud);
+                }
+
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error cargando formulario");
+            });
+    }
+
+    function mostrarMapa(lat, lng) {
+
+        lat = parseFloat(lat);
+        lng = parseFloat(lng);
+
+        if (isNaN(lat) || isNaN(lng)) return;
+
+        if (!map) {
+            map = L.map('map').setView([lat, lng], 15);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+        } else {
+            map.setView([lat, lng], 15);
+            if (marker) map.removeLayer(marker);
+        }
+
+        marker = L.marker([lat, lng]).addTo(map);
+
+        setTimeout(() => map.invalidateSize(), 200);
+    }
+
+</script>
+
+
+</body>
+</html>
+
+
+

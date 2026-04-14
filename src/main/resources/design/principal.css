@@ -335,9 +335,17 @@ table.formulario tbody tr:hover {
   transform: translateY(-1px);
   box-shadow: 0 3px 8px rgba(192,57,43,.25);
 }
-
-/* Ocultar columna acción si no es admin */
-body:not(.is-admin) .col-accion { display: none; }
+.btn-informacion {
+  background: #5a6a78;
+  color: #fff;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn-informacion:hover {
+  background: #3c4a55;
+}
 
 /* ── Paginación ─────────────────────────────────────────────── */
 .pagination {

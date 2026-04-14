@@ -11,57 +11,70 @@
 <nav class='navbar'>
     <div class='navbar-container'>
         <ul class='navbar-nav'>
+            <li><a th:href="@{/principal}">Dashboard</a></li>
             <li><a th:href="@{/formulario}">Formulario</a></li>
             <li><a th:href="@{/modificar}">Modificar</a></li>
+            <li><a th:href="@{/informacion}">informacion</a></li>
             <li><a th:href="@{/cerrarSession}">Cerrar sesión</a></li>
         </ul>
     </div>
 </nav>
 
+
 <div class='container'>
     <h1>Modificar</h1>
-    <select name="formulario">
+    <select name="formulario" onchange="location.href='/modificar?id=' + this.value">
         <option value="" disabled selected>Seleccione el formulario</option>
-        <option th:each="s : ${formulario}" th:value="${s}" th:text="${s}"></option>
+        <option th:each="s : ${formularios}"
+                th:value="${s.id}"
+                th:text="${s.nombre}">
+        </option>
     </select>
 </div>
 
 <div>
-    <form class='modificar' id="modificar" th:action="@{/modificar}" method='POST'>
-        <input type="text"   name="nombre"   th:value="${formulario.nombre}"   required />
-        <input type="text"   name="apellido" th:value="${formulario.apellido}" required />
+    <form id="formulario" th:action="@{/modificar}" method="POST">
+        <input type="hidden" name="id" th:value="${formulario.id}" />
 
-        <select name="sector">
-            <option value="" disabled selected>Seleccione un sector</option>
-            <option th:each="s : ${sector}" th:value="${s}" th:text="${s}"></option>
+        <input type="text" id="nombre" name="nombre" th:value="${formulario.nombre}" placeholder="Nombre" required />
+        <input type="text" id="apellido" name="apellido" th:value="${formulario.apellido}" placeholder="Apellido" required />
+        <input type="number" id="telefono" name="telefono" th:value="${formulario.telefono}" placeholder="Teléfono" required />
+        <select id="sector" name="sector">
+            <option th:each="s : ${sector}"
+                    th:value="${s}"
+                    th:text="${s}"
+                    th:selected="${formulario.sector == s}">
+            </option>
         </select>
 
-        <input type="number" name="telefono" th:value="${formulario.telefono}" required />
-
-        <input type="hidden" name="fotoNombre" id="fotoNombre" value="captura.jpg" />
-        <input type="hidden" name="fotoBase64" id="fotoBase64" />
-
-        <div class="foto-container">
-            <video id="video" autoplay playsinline
-                   style="width:100%; max-width:320px; border-radius:8px; display:none;"></video>
-
-            <canvas id="canvas" style="display:none;"></canvas>
-            <img id="preview" alt="Foto capturada"
-                 style="display:none; max-width:320px; border-radius:8px; margin-top:8px;" />
-
-            <div class="camera-buttons" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" id="btnAbrir">📷 Abrir cámara</button>
-                <button type="button" id="btnCapturar" style="display:none;">Capturar foto</button>
-                <button type="button" id="btnRepetir"  style="display:none;">Repetir</button>
-            </div>
-
-            <p id="camera-status" style="font-size:0.85rem; color:gray;"></p>
-        </div>
 
         <input type="submit" id="btnCambiar" value="Cambiar" />
 
     </form>
 </div>
+
+<script th:inline="javascript">
+    const formularios = /*[[${formularios}]]*/ [];
+</script>
+
+<script>
+    document.getElementById('selectFormulario').addEventListener('change', function () {
+
+        const id = this.value;
+
+        const f = formularios.find(x => x.id == id);
+
+        if (!f) return;
+
+        // llenar campos
+        document.getElementById('id').value = f.id || '';
+        document.getElementById('nombre').value = f.nombre || '';
+        document.getElementById('apellido').value = f.apellido || '';
+        document.getElementById('telefono').value = f.telefono || '';
+        document.getElementById('sector').value = f.sector || '';
+
+    });
+</script>
 
 </body>
 </html>

@@ -26,6 +26,10 @@ public class Usuario {
         this.rol = rol;
     }
 
+    public ObjectId getId() {
+        return id;
+    }
+
     public String getUsuario() {
         return usuario;
     }
