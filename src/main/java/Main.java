@@ -9,10 +9,7 @@ import io.javalin.rendering.template.JavalinThymeleaf;
 import logic.*;
 import org.bson.types.ObjectId;
 
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class Main {
@@ -175,6 +172,12 @@ public class Main {
                String sector     = ctx.formParam("sector");
                String fotoNombre = ctx.formParam("fotoNombre");
                String fotoBase64 = ctx.formParam("fotoBase64");
+               String nivel = ctx.formParam("nivelEscolar");
+
+               String us = ctx.cookie("user");
+               Date d = new Date();
+
+
 
                if (nombre == null || apellido == null || telefono == null ||
                        latitud == null || longitud == null || sector == null ||
@@ -195,7 +198,7 @@ public class Main {
                Formulario formulario = new Formulario(
                        nombre, apellido, telefono,
                        latitud, longitud, foto,
-                       sector
+                       sector,nivel,us,d
                );
 
                datastore.save(formulario);
@@ -451,7 +454,7 @@ public class Main {
 
                ctx.render("/Template/Datos.html", Map.of(
                        "total", total,
-                       "sectores", sectores
+                       "sectores", sectores ,"formularios", formularios
                ));
            });
 

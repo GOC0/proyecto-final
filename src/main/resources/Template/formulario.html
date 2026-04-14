@@ -66,9 +66,7 @@
             <li><a th:href="@{/principal}">Dashboard</a></li>
             <li><a th:href="@{/formulario}">Formulario</a></li>
             <li><a th:href="@{/modificar}">Modificar</a></li>
-            <li><a th:href="@{/administrarUsuario}">Administrar usuario</a></li>
             <li><a th:href="@{/informacion}">Información</a></li>
-            <li><a th:href="@{/RegistroLocal}">Registros locales</a></li>
             <li><a th:href="@{/cerrarSession}">Cerrar sesión</a></li>
         </ul>
     </div>
@@ -88,6 +86,10 @@
                 </select>
 
                 <input type="number" name="telefono" placeholder="Teléfono" required />
+                <select name="nivelEscolar">
+                    <option value="" disabled selected>el nivel escolar</option>
+                    <option th:each="t : ${nivelEscolar}" th:value="${t}" th:text="${t}"></option>
+                </select>
 
                 <input type="hidden" name="latitud"    id="latitud" />
                 <input type="hidden" name="longitud"   id="longitud" />
@@ -127,12 +129,9 @@
 <div id="toast"></div>
 
 <script>
-    // ─── Registrar Service Worker (caché offline) ─────────────────────────────────
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/serviceWorker.js').catch(() => {});
     }
-
-    // ─── Web Worker ───────────────────────────────────────────────────────────────
     const worker = new Worker('/syncWorker.js');
 
     worker.onmessage = e => {
@@ -201,7 +200,7 @@
 }
 
 
-    // ─── Envío del formulario ─────────────────────────────────────────────────────
+    // Envío del formulario
     const formulario = document.getElementById('formulario');
 
     formulario.addEventListener('submit', async e => {

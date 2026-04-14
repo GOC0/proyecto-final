@@ -5,6 +5,8 @@ import dev.morphia.annotations.Entity;
 import dev.morphia.annotations.Id;
 import org.bson.types.ObjectId;
 
+import java.util.Date;
+
 @Entity("Formulario")
 public class Formulario {
     @Id
@@ -17,8 +19,11 @@ public class Formulario {
     private String longitud;
     private String sector;
     private Foto foto;
+    private String nivelEscolar;
+    private String Usuario;
+    private Date date;
 
-    public Formulario(String nombre, String apellido, String telefono, String latitud,String longitud, Foto foto, String sector) {
+    public Formulario(String nombre, String apellido, String telefono, String latitud,String longitud, Foto foto, String sector, String nivelEscolar, String Usuario, Date date) {
         this.nombre = nombre;
         this.apellido = apellido;
         this.telefono = telefono;
@@ -26,6 +31,9 @@ public class Formulario {
         this.longitud = longitud;
         this.foto = foto;
         this.sector = sector;
+        this.nivelEscolar = nivelEscolar;
+        this.Usuario = Usuario;
+        this.date = date;
     }
 
     public Formulario() {
@@ -86,5 +94,21 @@ public class Formulario {
 
     public void setSector(String sector) {
         this.sector = sector;
+    }
+
+    public String getNivelEscolar() {
+        return nivelEscolar;
+    }
+
+    public void setNivelEscolar(String nivelEscolar) {
+        this.nivelEscolar = nivelEscolar;
+    }
+
+    public String getUsuario() {
+        return Usuario;
+    }
+
+    public void setUsuario(String usuario) {
+        Usuario = usuario;
     }
 }

@@ -36,8 +36,6 @@ public class WebSocketSync {
                             : -1L;
 
                     String sessionId = ctx.sessionId();
-
-                    // 🔥 GUARDAR EN THREAD SEPARADO
                     new Thread(() -> {
                         try {
 
@@ -69,14 +67,11 @@ public class WebSocketSync {
         });
         ws.onClose(ctx -> {
             sessions.remove(ctx.sessionId());
-            // BUG 2: ctx.status() en WsCloseContext devuelve int (código de cierre WebSocket),
-            // NO un HttpStatus — hay que usar ctx.status() directamente como int
             System.out.println("[WS] Desconectado: " + ctx.sessionId()
                     + " — código: " + ctx.status());
         });
 
         ws.onError(ctx -> {
-            // BUG 3: ctx.error() puede ser null — protegido correctamente aquí
             String msg = ctx.error() != null ? ctx.error().getMessage() : "sin detalle";
             System.err.println("[WS] Error en sesión " + ctx.sessionId() + ": " + msg);
             sessions.remove(ctx.sessionId());

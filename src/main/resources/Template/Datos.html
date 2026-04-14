@@ -6,6 +6,8 @@
     <title>Dashboard</title>
     <meta name='viewport' content='width=device-width, initial-scale=1'>
     <link rel='stylesheet' type='text/css' href='datos.css'>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 </head>
 
 <body th:classappend="${rol == 'ADMIN'} ? 'is-admin' : ''">
@@ -32,15 +34,16 @@
     <br>
     <canvas id="graficoSector"></canvas>
 
-
+    <h2>Mapa de Encuestas</h2>
+    <div id="map" style="height: 400px;"></div>
 </div>
 
-
+<script th:inline="javascript">
+    const formularios = [[${formularios}]];
+</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script th:inline="javascript">
-
-        // Datos desde backend
         const total = [[${total}]];
         const sectores = [[${sectores}]];
 
@@ -70,6 +73,31 @@
         });
 
     </script>
+<script>
+    // Inicializar mapa (centro en RD)
+    const map = L.map('map').setView([19.45, -70.7], 8);
+
+    // Cargar mapa base
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Recorrer formularios y agregar marcadores
+    formularios.forEach(f => {
+        if (f.latitud && f.longitud) {
+            const lat = parseFloat(f.latitud);
+            const lng = parseFloat(f.longitud);
+
+            L.marker([lat, lng])
+                .addTo(map)
+                .bindPopup(`
+                    <b>${f.nombre} ${f.apellido}</b><br>
+                    Tel: ${f.telefono}<br>
+                    Sector: ${f.sector}
+                `);
+        }
+    });
+</script>
 
 </body>
 </html>
